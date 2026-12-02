@@ -1,0 +1,15 @@
+# Python 3.11, Apple Silicon (MPS + MLX). Versions used for the reported results.
+f5-tts==1.2.0
+torch==2.15.0
+mlx-whisper==0.4.3
+transformers==5.24.1
+huggingface_hub==1.33.0
+librosa==0.11.0
+soundfile==0.14.0
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.2
+matplotlib==3.11.2
+PyYAML==6.0.4
+zhconv==1.4.3
+# UTMOS is loaded via torch.hub from tarepan/SpeechMOS (v1.2.0); no pip package needed.

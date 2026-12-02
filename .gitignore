@@ -1,0 +1,22 @@
+# Dataset audio (Seed-TTS eval) and everything derived from it
+data/
+# Generated audio (only samples/ is committed)
+outputs/
+# Built listening test embeds dataset audio
+listening_test/dist/
+# Model weights / caches
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+checkpoints/
+.cache/
+
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+
+# Local tooling
+.claude/

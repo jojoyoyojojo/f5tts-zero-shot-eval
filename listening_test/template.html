@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音听测 · Listening Test</title>
+<style>
+  :root { --ink:#1b1b1a; --ink2:#5b5a56; --line:#e3e2dc; --bg:#fbfbf9; --card:#fff; --accent:#2a78d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--ink2); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .scale { display:flex; gap:6px; flex-wrap:wrap; margin: 6px 0 14px; }
+  .scale label { flex:1; min-width: 92px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; cursor:pointer; text-align:center; font-size:13px; color:var(--ink2); }
+  .scale input { display:none; }
+  .scale label:has(input:checked) { border-color: var(--accent); background:#eaf2fc; color: var(--ink); font-weight:600; }
+  .scale b { display:block; font-size:16px; color:var(--ink); }
+  audio { width:100%; margin: 4px 0 10px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  .tag { font-size:12px; color:var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  .text { font-size: 17px; margin: 4px 0 12px; }
+  .q { font-weight: 600; margin-top: 4px; }
+  .nav { display:flex; justify-content:space-between; align-items:center; gap: 12px; }
+  button { font: inherit; padding: 8px 18px; border-radius: 8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background: var(--accent); color:#fff; border-color: var(--accent); }
+  button:disabled { opacity:.4; cursor: default; }
+  .bar { height:4px; background: var(--line); border-radius:2px; margin: 0 0 16px; }
+  .bar > div { height:100%; background: var(--accent); border-radius:2px; transition: width .2s; }
+  input[type=text] { font: inherit; padding: 8px 10px; border:1px solid var(--line); border-radius: 8px; width: 100%; max-width: 320px; }
+  ul { padding-left: 20px; } li { margin: 2px 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="intro">
+    <h1>语音听测 / Listening Test</h1>
+    <p class="sub">共 <span id="n-total"></span> 条音频，约 10 分钟。请佩戴耳机，在安静环境中完成。</p>
+    <div class="card">
+      <p>每一页有两段音频：</p>
+      <ul>
+        <li><b>参考音频</b>：目标说话人的声音样本。</li>
+        <li><b>待评音频</b>：需要你打分的音频（可能是真人录音，也可能是合成语音，顺序随机）。</li>
+      </ul>
+      <p>请对待评音频打两个 1–5 分：</p>
+      <ul>
+        <li><b>自然度</b>：听起来有多像真人自然说话（不考虑音色是否像参考）。</li>
+        <li><b>音色相似度</b>：与参考音频是否像同一个人（不考虑内容和音质）。</li>
+      </ul>
+      <p>可以反复播放。进度会自动保存在本浏览器中。完成后点击“导出 CSV”，把文件发回即可。</p>
+      <p class="q">你的昵称或编号（用于区分评分人，不必是真名）：</p>
+      <input type="text" id="rater" placeholder="例如 r01" autocomplete="off">
+      <p style="margin-top:16px"><button class="primary" id="start" disabled>开始</button></p>
+    </div>
+  </section>
+
+  <section id="trial" class="hidden">
+    <div class="bar"><div id="progress"></div></div>
+    <div class="card">
+      <div class="tag" id="counter"></div>
+      <div class="text" id="sentence"></div>
+      <div class="row">
+        <div><div class="tag">参考音频 Reference</div><audio id="ref" controls preload="auto"></audio></div>
+        <div><div class="tag">待评音频 Sample</div><audio id="stim" controls preload="auto"></audio></div>
+      </div>
+      <div class="q">自然度 Naturalness</div>
+      <div class="scale" id="nat"></div>
+      <div class="q">音色相似度 Speaker similarity</div>
+      <div class="scale" id="sim"></div>
+    </div>
+    <div class="nav">
+      <button id="prev">上一条</button>
+      <button class="primary" id="next" disabled>下一条</button>
+    </div>
+  </section>
+
+  <section id="done" class="hidden">
+    <h1>完成，谢谢！</h1>
+    <p class="sub">请导出 CSV 并发回。导出后可以关闭页面。</p>
+    <div class="card">
+      <button class="primary" id="export">导出 CSV</button>
+      <button id="back">返回修改</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const NAT = ["很差 · 明显机器音", "较差", "一般", "较好", "很好 · 完全自然"];
+const SIM = ["完全不像", "不太像", "有点像", "比较像", "完全是同一人"];
+const KEY = "lt-" + DATA.test_id;
+let st = JSON.parse(localStorage.getItem(KEY) || "null");
+
+const $ = id => document.getElementById(id);
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+$("n-total").textContent = DATA.stimuli.length;
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildScale(el, labels, name) {
+  el.innerHTML = labels.map((t, i) =>
+    `<label><input type="radio" name="${name}" value="${i + 1}"><b>${i + 1}</b>${t}</label>`).join("");
+  el.addEventListener("change", e => {
+    st.answers[st.order[st.pos]][name] = +e.target.value;
+    st.answers[st.order[st.pos]].t = new Date().toISOString();
+    save(); refreshNext();
+  });
+}
+buildScale($("nat"), NAT, "naturalness");
+buildScale($("sim"), SIM, "similarity");
+
+function refreshNext() {
+  const a = st.answers[st.order[st.pos]];
+  $("next").disabled = !(a.naturalness && a.similarity);
+}
+
+function show() {
+  const idx = st.order[st.pos], s = DATA.stimuli[idx], a = st.answers[idx];
+  $("counter").textContent = `${st.pos + 1} / ${st.order.length}`;
+  $("progress").style.width = `${100 * st.pos / st.order.length}%`;
+  $("sentence").textContent = s.text;
+  $("ref").src = DATA.refs[s.speaker];
+  $("stim").src = s.audio;
+  for (const n of ["naturalness", "similarity"])
+    document.querySelectorAll(`input[name=${n}]`).forEach(r => r.checked = +r.value === a[n]);
+  $("prev").disabled = st.pos === 0;
+  $("next").textContent = st.pos === st.order.length - 1 ? "完成" : "下一条";
+  refreshNext();
+}
+
+function go(section) { for (const s of ["intro", "trial", "done"]) $(s).classList.toggle("hidden", s !== section); }
+
+$("rater").addEventListener("input", e => $("start").disabled = !e.target.value.trim());
+if (st) { $("rater").value = st.rater; $("start").disabled = false; $("start").textContent = "继续"; }
+$("start").onclick = () => {
+  const rater = $("rater").value.trim();
+  if (!st || st.rater !== rater) {
+    st = { rater, order: shuffle([...DATA.stimuli.keys()]), pos: 0, answers: DATA.stimuli.map(() => ({})) };
+  }
+  save(); go("trial"); show();
+};
+$("prev").onclick = () => { st.pos--; save(); show(); };
+$("next").onclick = () => {
+  if (st.pos === st.order.length - 1) { go("done"); return; }
+  st.pos++; save(); show();
+};
+$("back").onclick = () => { go("trial"); show(); };
+$("export").onclick = () => {
+  const cols = ["rater", "test_id", "presentation_order", "stim_id", "sentence_id", "speaker", "system", "naturalness", "similarity", "timestamp"];
+  const lines = [cols.join(",")];
+  st.order.forEach((idx, k) => {
+    const s = DATA.stimuli[idx], a = st.answers[idx];
+    lines.push([st.rater, DATA.test_id, k + 1, s.id, s.sentence_id, s.speaker, s.system, a.naturalness, a.similarity, a.t]
+      .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+  });
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `listening_${st.rater.replace(/[^\w-]/g, "_")}.csv`;
+  link.click();
+};
+</script>
+</body>
+</html>

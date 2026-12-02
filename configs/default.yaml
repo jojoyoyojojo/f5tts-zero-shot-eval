@@ -1,0 +1,56 @@
+# F5-TTS zero-shot evaluation — default configuration.
+# Reproduce everything with:  python scripts/run_all.py --config configs/default.yaml
+
+seed: 1234
+
+paths:
+  raw_dir: data/raw/data          # extracted Seed-TTS eval (contains zh_meta.lst, zh/)
+  subset_dir: data/subset         # selected refs / held-out recordings / manifest
+  gen_dir: outputs/wavs           # generated audio (gitignored)
+  results_dir: results
+  figures_dir: figures
+  listening_dir: listening_test
+
+data:
+  hf_repo: hhqx/seedtts_testset   # mirror of the official Seed-TTS eval release
+  n_male: 3
+  n_female: 3
+  n_texts: 30                     # 6 held-out sentences of the chosen speakers + 24 others
+  short_ref_sec: 3.0              # cropped prompt, cut at an ASR word boundary
+  long_ref_sec: 10.0              # prompt + one more utterance of the same speaker
+  long_ref_tol: 1.0               # accept 9–11 s
+  f0_male_max: 145                # median F0 (Hz) thresholds for the gender heuristic
+  f0_female_min: 190
+  text_len: [10, 40]              # target sentence length in characters
+
+model:
+  name: F5TTS_v1_Base
+  device: mps
+  # DiT precision. float16 = F5-TTS's own default on CUDA; on this MPS build fp32
+  # matmul is ~14x slower than fp16. Mel frontend and vocoder stay fp32.
+  dtype: float16
+  sway_sampling_coef: -1
+  speed: 1.0
+
+# Settings shared by all ablations; each ablation varies one factor.
+base: {nfe: 32, cfg: 2.0, ref: long}
+
+ablations:
+  nfe: {key: nfe, values: [8, 16, 32]}
+  cfg: {key: cfg, values: [1.0, 2.0, 3.0]}
+  ref: {key: ref, values: [short, long]}
+
+eval:
+  asr_model: mlx-community/whisper-large-v3-turbo
+  sim_model: microsoft/wavlm-base-plus-sv
+  device: mps
+
+listening_test:
+  n_sentences: 6                  # one held-out sentence per speaker
+  systems:                        # label -> setting (or "human")
+    A: {nfe: 8, cfg: 2.0, ref: long}
+    B: {nfe: 32, cfg: 2.0, ref: long}
+    C: human
+
+samples:
+  n: 8

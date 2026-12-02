@@ -1,0 +1,37 @@
+heldout,ref,pair,sim
+10002751,10002751,same speaker,0.9722
+10002751,00106136,"different speaker, same gender",0.8628
+10002751,00005045,"different speaker, same gender",0.8570
+10002751,00004804,different gender,0.7200
+10002751,00013124,different gender,0.6990
+10002751,00004626,different gender,0.6099
+00106136,10002751,"different speaker, same gender",0.8342
+00106136,00106136,same speaker,0.9784
+00106136,00005045,"different speaker, same gender",0.9412
+00106136,00004804,different gender,0.6441
+00106136,00013124,different gender,0.6081
+00106136,00004626,different gender,0.5025
+00005045,10002751,"different speaker, same gender",0.8580
+00005045,00106136,"different speaker, same gender",0.9424
+00005045,00005045,same speaker,0.9909
+00005045,00004804,different gender,0.6953
+00005045,00013124,different gender,0.5871
+00005045,00004626,different gender,0.5411
+00004804,10002751,different gender,0.7214
+00004804,00106136,different gender,0.6018
+00004804,00005045,different gender,0.6674
+00004804,00004804,same speaker,0.9813
+00004804,00013124,"different speaker, same gender",0.7542
+00004804,00004626,"different speaker, same gender",0.8789
+00013124,10002751,different gender,0.7375
+00013124,00106136,different gender,0.5738
+00013124,00005045,different gender,0.5996
+00013124,00004804,"different speaker, same gender",0.7364
+00013124,00013124,same speaker,0.9664
+00013124,00004626,"different speaker, same gender",0.7943
+00004626,10002751,different gender,0.7268
+00004626,00106136,different gender,0.5033
+00004626,00005045,different gender,0.5635
+00004626,00004804,"different speaker, same gender",0.8635
+00004626,00013124,"different speaker, same gender",0.8548
+00004626,00004626,same speaker,0.9749
